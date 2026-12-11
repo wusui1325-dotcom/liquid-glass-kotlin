@@ -351,7 +351,7 @@ fun GlassRangeSlider(
                             surfaceColor.value.toLong() * 37L +
                             fillColor.value.toLong() * 41L +
                             (sim.valueSpring.x * 10000f).roundToInt().toLong() * 43L +
-                            size.width.roundToInt().toLong() * 53L +
+                            this.size.width.roundToInt().toLong() * 53L +
                             refraction.toBits().toLong() * 59L +
                             dispersion.toBits().toLong() * 61L
 
