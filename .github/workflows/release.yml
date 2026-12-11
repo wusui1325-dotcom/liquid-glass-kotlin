@@ -1,0 +1,70 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract version from app/build.gradle.kts
+        id: ver
+        run: |
+          VER=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Decode release keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/liquid-glass-kotlin-release.jks"
+
+      - name: Build signed Release APK & Library AAR
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/liquid-glass-kotlin-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle :app:assembleRelease :liquid-glass:assembleRelease --no-daemon
+
+      - name: Prepare Release Artifacts
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "liquid-glass-kotlin-v${{ steps.ver.outputs.version }}.apk"
+          cp liquid-glass/build/outputs/aar/liquid-glass-release.aar "liquid-glass-v${{ steps.ver.outputs.version }}.aar"
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: liquid-glass-kotlin-v${{ steps.ver.outputs.version }}
+          path: |
+            liquid-glass-kotlin-v${{ steps.ver.outputs.version }}.apk
+            liquid-glass-v${{ steps.ver.outputs.version }}.aar
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: Liquid Glass Kotlin ${{ steps.ver.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            liquid-glass-kotlin-v${{ steps.ver.outputs.version }}.apk
+            liquid-glass-v${{ steps.ver.outputs.version }}.aar
