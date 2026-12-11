@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import com.onemorethink.liquidglass.engine.LocalGlassReducedMotion
+import com.onemorethink.liquidglass.engine.recordContentSafe
 import com.onemorethink.liquidglass.engine.clamp
 import com.onemorethink.liquidglass.engine.easeSmooth
 import com.onemorethink.liquidglass.engine.hexToRgb
@@ -520,9 +521,7 @@ fun GlassSweepHost(
                     .drawWithContent {
                         if (controller.captureRequested && size.width >= 1f && size.height >= 1f && !rootLayer.isReleased) {
                             rootLayer.renderEffect = null
-                            rootLayer.record {
-                                this@drawWithContent.drawContent()
-                            }
+                            recordContentSafe(rootLayer)
                             drawLayer(rootLayer)
                         } else {
                             this@drawWithContent.drawContent()

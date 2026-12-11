@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onemorethink.liquidglass.engine.GlassEngineShader
+import com.onemorethink.liquidglass.engine.recordLayerSafe
 import com.onemorethink.liquidglass.engine.GlassGlow
 import com.onemorethink.liquidglass.engine.GlassGlowSpec
 import com.onemorethink.liquidglass.engine.GlassHapticKind
@@ -747,7 +748,7 @@ fun GlassSlideToConfirm(
                     lensLayer.renderEffect = RenderEffect
                         .createRuntimeShaderEffect(shader, "uBack")
                         .asComposeRenderEffect()
-                    lensLayer.record(size = IntSize(devW, devH)) {
+                    recordLayerSafe(lensLayer, IntSize(devW, devH)) {
                         drawRect(color = surfaceColor)
                         if (mirror && backdrop != null && backdrop.hasContent && !backdrop.layer.isReleased && backdrop.layer !== lensLayer) {
                             val relX = originHolder.offset.x - backdrop.originInRoot.x - padXPx

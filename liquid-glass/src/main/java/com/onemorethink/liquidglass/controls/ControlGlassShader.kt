@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.IntSize
 import com.onemorethink.liquidglass.engine.Rgb
+import com.onemorethink.liquidglass.engine.recordLayerSafe
 import com.onemorethink.liquidglass.engine.clamp
 import kotlin.math.max
 import kotlin.math.min
@@ -347,7 +348,7 @@ fun DrawScope.drawControlGlass(
             layer.renderEffect = RenderEffect
                 .createRuntimeShaderEffect(shader, "uBack")
                 .asComposeRenderEffect()
-            layer.record(size = IntSize(devW, devH)) {
+            recordLayerSafe(layer, IntSize(devW, devH)) {
                 drawBg()
             }
             if (cache != null) {

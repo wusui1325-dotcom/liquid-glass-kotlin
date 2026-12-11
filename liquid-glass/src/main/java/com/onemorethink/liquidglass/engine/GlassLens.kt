@@ -424,9 +424,7 @@ fun GlassLensContainer(
         Box(
             modifier = Modifier.drawWithContent {
                 if (state.active && size.width >= 1f && size.height >= 1f && !trackLayer.isReleased) {
-                    trackLayer.record {
-                        this@drawWithContent.drawContent()
-                    }
+                    recordContentSafe(trackLayer)
                     trackReadyHolder.ready = true
                     drawLayer(trackLayer)
                 } else {
@@ -517,7 +515,7 @@ fun GlassLensContainer(
                     lensLayer.renderEffect = RenderEffect
                         .createRuntimeShaderEffect(shader, "uBack")
                         .asComposeRenderEffect()
-                    lensLayer.record(size = IntSize(devW, devH)) {
+                    recordLayerSafe(lensLayer, IntSize(devW, devH)) {
                         drawRect(color = surfaceColor)
                         translate(left = padXPx, top = padTopPx) {
                             drawLayer(trackLayer)

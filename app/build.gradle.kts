@@ -12,8 +12,8 @@ android {
         applicationId = "com.onemorethink.liquidglass.demo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 41
-        versionName = "3.5.0"
+        versionCode = 42
+        versionName = "3.5.1"
     }
 
     signingConfigs {

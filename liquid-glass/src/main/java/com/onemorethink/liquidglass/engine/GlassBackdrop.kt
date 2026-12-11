@@ -25,7 +25,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -262,9 +264,7 @@ fun GlassBackdropHost(
                             recordCache.recordedSurface == surfBits &&
                             recordCache.recordedKey == backdropKey
                         if (!canReuseStatic) {
-                            graphicsLayer.record {
-                                this@drawWithContent.drawContent()
-                            }
+                            recordContentSafe(graphicsLayer)
                             state.hasContent = true
                             state.contentVersion++
                             recordCache.hasRecorded = true
@@ -289,6 +289,63 @@ fun GlassBackdropHost(
         ) {
             overlay()
         }
+    }
+}
+
+
+/**
+ * Safe wrapper around [GraphicsLayer.record] for [ContentDrawScope] that passes an immutable
+ * [Density] value instead of `this` (`LayoutNodeDrawScope` / `CanvasDrawScope`), avoiding
+ * Compose 1.7.x's `CanvasDrawScope.getDensity()` self-referential `StackOverflowError` when
+ * recording inside a `Modifier.graphicsLayer` (`GraphicsLayerOwnerLayer`) or nested layers,
+ * while still redirecting `drawContent()` into [layer]'s recording canvas.
+ */
+internal fun ContentDrawScope.recordContentSafe(
+    layer: GraphicsLayer,
+    size: IntSize = IntSize(
+        this.size.width.roundToInt().coerceAtLeast(1),
+        this.size.height.roundToInt().coerceAtLeast(1),
+    ),
+) {
+    val safeDensity = Density(this.density, this.fontScale)
+    val ld = this.layoutDirection
+    val outerContext = this.drawContext
+    val prevDensity = outerContext.density
+    val prevLayoutDirection = outerContext.layoutDirection
+    val prevCanvas = outerContext.canvas
+    val prevSize = outerContext.size
+    val prevLayer = outerContext.graphicsLayer
+    layer.record(safeDensity, ld, size) {
+        outerContext.density = safeDensity
+        outerContext.layoutDirection = ld
+        outerContext.canvas = this.drawContext.canvas
+        outerContext.size = this.size
+        outerContext.graphicsLayer = layer
+        try {
+            this@recordContentSafe.drawContent()
+        } finally {
+            outerContext.density = prevDensity
+            outerContext.layoutDirection = prevLayoutDirection
+            outerContext.canvas = prevCanvas
+            outerContext.size = prevSize
+            outerContext.graphicsLayer = prevLayer
+        }
+    }
+}
+
+/**
+ * Safe wrapper around [GraphicsLayer.record] for leaf layers that do not invoke `drawContent()`.
+ * Passes an immutable [Density] instead of `this` (`DrawScope`) to prevent `CanvasDrawScope.getDensity()`
+ * recursion on Compose 1.7.x.
+ */
+internal inline fun DrawScope.recordLayerSafe(
+    layer: GraphicsLayer,
+    size: IntSize,
+    crossinline block: DrawScope.() -> Unit,
+) {
+    val safeDensity = Density(this.density, this.fontScale)
+    layer.record(safeDensity, this.layoutDirection, size) {
+        block()
     }
 }
 
@@ -399,7 +456,7 @@ fun DrawScope.drawGlassLens(
             lensLayer.renderEffect = RenderEffect
                 .createRuntimeShaderEffect(shader, "uBack")
                 .asComposeRenderEffect()
-            lensLayer.record(size = IntSize(devW, devH)) {
+            recordLayerSafe(lensLayer, IntSize(devW, devH)) {
                 drawRect(color = spec.surface.toColor(1f))
                 if (hasBackdrop) {
                     translate(left = -relX, top = -relY) {

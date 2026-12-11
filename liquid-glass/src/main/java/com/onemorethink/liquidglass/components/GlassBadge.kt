@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onemorethink.liquidglass.engine.GlassEngineShader
+import com.onemorethink.liquidglass.engine.recordLayerSafe
 import com.onemorethink.liquidglass.engine.GlassLensSpec
 import com.onemorethink.liquidglass.engine.LocalGlassBackdrop
 import com.onemorethink.liquidglass.engine.LocalGlassReducedMotion
@@ -213,7 +214,7 @@ fun GlassBadge(
                         effectCache.lastKey = effectKey
                     }
 
-                    lensLayer.record(size = IntSize(devW, devH)) {
+                    recordLayerSafe(lensLayer, IntSize(devW, devH)) {
                         paintInterior()
                     }
                     translate(left = -padXPx, top = -padTopPx) {
